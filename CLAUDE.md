@@ -9,8 +9,12 @@ and grouped month by month. It is for the owner (Guru) and friends, shared as an
 
 ## Current status (2026-12-01)
 - Mockup `docs/ui-mockup.html` **approved as-is** (green colour; budgets/subscriptions screen 7 = version 2).
-- Version 1 code written (all screens except 7). **Never compiled yet**: no Java/Android SDK on this laptop.
-  First GitHub Actions run will show compile errors, if any; fix them from the log.
+- Version 1 code written (all screens except 7) and pushed (commit c1957a2). First GitHub Actions run (#1) passed:
+  build + all unit tests. It was a debug build because the signing secrets were not added yet.
+  Not yet tested on a real phone.
+- The repo is public, so build status can be read without login:
+  `https://api.github.com/repos/guru-1212/expenses-tracker/actions/runs` (+ `/check-runs/<job id>/annotations` for errors).
+- Small to-do: CI warns that actions/checkout@v4, setup-java@v4 etc. run on deprecated Node 20; bump versions later.
 - Signing key created **outside the repo** in `C:\intel(1)\paisatrack-signing\` (paisatrack.p12, PKCS12, alias
   `paisatrack`). `SECRETS-README.txt` there lists the 3 GitHub secrets: KEYSTORE_BASE64, SIGNING_STORE_PASSWORD,
   SIGNING_KEY_ALIAS. Never copy these files into the repo.

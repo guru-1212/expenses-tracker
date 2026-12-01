@@ -26,17 +26,34 @@ jobs:
           gradle-version: "8.11.1"
 
       # Same signing key every time, so new versions install over old ones without losing data.
+      # Spaces / line breaks copied into the secrets by mistake are removed.
+      # The check prints only a short fingerprint and the password LENGTH, never the secrets themselves.
       - name: Prepare signing key
         if: env.KEYSTORE_BASE64 != ''
+        env:
+          RAW_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          RAW_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/paisatrack.p12"
-          echo "SIGNING_STORE_FILE=$RUNNER_TEMP/paisatrack.p12" >> "$GITHUB_ENV"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/paisatrack.p12"
+          export PW=$(printf '%s' "$RAW_PASSWORD" | tr -d '[:space:]')
+          ALIAS=$(printf '%s' "$RAW_ALIAS" | tr -d '[:space:]')
+          echo "::add-mask::$PW"
+          echo "Key file fingerprint: $(sha256sum "$RUNNER_TEMP/paisatrack.p12" | cut -c1-16)"
+          echo "Password length: ${#PW}   Alias: $ALIAS"
+          if ! openssl pkcs12 -in "$RUNNER_TEMP/paisatrack.p12" -passin env:PW -noout 2>/dev/null; then
+            echo "::error::Signing key could not be opened. If the fingerprint above is not 14e221337f7a601c, re-paste KEYSTORE_BASE64. Otherwise re-paste SIGNING_STORE_PASSWORD (should be 32 characters)."
+            exit 1
+          fi
+          echo "Signing key opened OK."
+          {
+            echo "SIGNING_STORE_FILE=$RUNNER_TEMP/paisatrack.p12"
+            echo "SIGNING_STORE_PASSWORD=$PW"
+            echo "SIGNING_KEY_PASSWORD=$PW"
+            echo "SIGNING_KEY_ALIAS=$ALIAS"
+          } >> "$GITHUB_ENV"
+        shell: bash
 
       - name: Build APK
-        env:
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
         run: |
           if [ -n "${SIGNING_STORE_FILE:-}" ]; then
             gradle --no-daemon assembleRelease
